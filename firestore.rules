@@ -3,44 +3,237 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
-    }
+    // Must match INSTALL_POINTS, INVITE_POINTS and UPDATE_POINTS in common.js
+    function installPoints() { return 20; }
+    function invitePoints() { return 50; }
+    function updatePoints() { return 10; }
 
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function isAdmin() {
-      return signedIn()
-        && request.auth.token.email == "dhannjayuphade5@gmail.com";
+      return verified() && request.auth.token.email == "dhannjayuphade5@gmail.com";
     }
+    function mine(uid) { return signedIn() && request.auth.uid == uid; }
+    function docPath(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
+    function appData(appId) { return get(docPath('apps', appId)).data; }
+    function myKey(appId) { return request.auth.uid + '_' + appId; }
+    function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
 
     match /users/{uid} {
-      allow create, update: if signedIn()
-        && request.auth.uid == uid;
-
-      allow read: if isAdmin()
-        || (signedIn() && request.auth.uid == uid);
-
+      allow read: if mine(uid) || isAdmin();
+      allow create: if mine(uid) && validUser(uid)
+        && request.resource.data.createdAt == request.time;
+      allow update: if mine(uid) && validUser(uid)
+        && request.resource.data.createdAt == resource.data.get('createdAt', request.time);
       allow delete: if isAdmin();
+
+      function validUser(id) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid','name','email','photoURL','provider','createdAt','lastLogin'])
+          && d.uid == id
+          && d.email == request.auth.token.email
+          && text(d.name, 0, 80) && text(d.photoURL, 0, 2000) && text(d.provider, 0, 40)
+          && d.lastLogin == request.time;
+      }
     }
 
+    // Store listing. Only the admin can change it.
     match /apps/{appId} {
-      allow read: if isAdmin()
-        || resource.data.status == "approved";
+      allow read: if isAdmin() || resource.data.visible == true;
+      allow write: if isAdmin();
+    }
+    match /appMedia/{appId} {
+      allow read: if isAdmin() || appData(appId).visible == true;
+      allow write: if isAdmin();
+    }
+    // Download links: signed-in verified users, and only after unlocking paid apps.
+    match /appFiles/{appId} {
+      allow read: if isAdmin() || (verified()
+        && appData(appId).visible == true
+        && (appData(appId).cost == 0 || exists(docPath('unlocks', myKey(appId)))));
+      allow write: if isAdmin();
+    }
 
-      allow create: if signedIn()
-        && request.resource.data.submittedBy == request.auth.uid
-        && request.resource.data.status == "pending";
+    // Points. Every change must come with exactly one new proof document.
+    match /wallets/{uid} {
+      allow read: if mine(uid) || isAdmin();
+      allow create: if mine(uid)
+        && request.resource.data.keys().hasOnly(['points','lastType','lastRef','updatedAt'])
+        && request.resource.data.points == 0
+        && request.resource.data.lastType == 'new'
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (verified()
+        && request.resource.data.keys().hasOnly(['points','lastType','lastRef','updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && resource.data.updatedAt != request.time
+        && request.resource.data.points is int
+        && request.resource.data.points >= 0
+        && (installChange(uid) || inviteChange(uid) || unlockChange(uid) || updateChange(uid)));
+      allow delete: if isAdmin();
 
+      function delta() { return request.resource.data.points - resource.data.points; }
+      function newProof(col, id) { return !exists(docPath(col, id)) && existsAfter(docPath(col, id)); }
+
+      // First install of a free app only. The new install record is the proof.
+      function installChange(owner) {
+        let appId = request.resource.data.lastRef;
+        return request.resource.data.lastType == 'install'
+          && owner == request.auth.uid
+          && newProof('installs', myKey(appId))
+          && appData(appId).cost == 0
+          && delta() == installPoints();
+      }
+      function inviteChange(owner) {
+        let ref = request.resource.data.lastRef;
+        return request.resource.data.lastType == 'invite'
+          && ref == request.auth.uid && owner != request.auth.uid
+          && newProof('referrals', ref)
+          && getAfter(docPath('referrals', ref)).data.referrer == owner
+          && delta() == invitePoints();
+      }
+      function unlockChange(owner) {
+        let appId = request.resource.data.lastRef;
+        return request.resource.data.lastType == 'unlock'
+          && owner == request.auth.uid
+          && newProof('unlocks', myKey(appId))
+          && delta() == -appData(appId).cost;
+      }
+      function updateChange(owner) {
+        let ref = request.resource.data.lastRef;
+        return request.resource.data.lastType == 'update'
+          && owner == request.auth.uid
+          && newProof('rewards', ref)
+          && getAfter(docPath('rewards', ref)).data.uid == owner
+          && delta() == updatePoints();
+      }
+    }
+
+    // One invite per new account, within 7 days of joining.
+    match /referrals/{uid} {
+      allow get: if mine(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if verified() && mine(uid)
+        && request.resource.data.keys().hasOnly(['uid','referrer','at'])
+        && request.resource.data.uid == uid
+        && request.resource.data.referrer != uid
+        && request.resource.data.at == request.time
+        && get(docPath('users', uid)).data.createdAt > request.time - duration.value(7, 'd')
+        && getAfter(docPath('wallets', request.resource.data.referrer)).data.lastRef == uid
+        && getAfter(docPath('wallets', request.resource.data.referrer)).data.updatedAt == request.time;
       allow update, delete: if isAdmin();
     }
 
-    match /downloads/{downloadId} {
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid;
-
-      allow read: if isAdmin()
-        || (signedIn() && resource.data.userId == request.auth.uid);
-
+    match /unlocks/{key} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['uid','appId','cost','at'])
+        && request.resource.data.uid == request.auth.uid
+        && key == myKey(request.resource.data.appId)
+        && appData(request.resource.data.appId).visible == true
+        && appData(request.resource.data.appId).cost > 0
+        && request.resource.data.cost == appData(request.resource.data.appId).cost
+        && request.resource.data.at == request.time
+        && getAfter(docPath('wallets', request.auth.uid)).data.lastType == 'unlock'
+        && getAfter(docPath('wallets', request.auth.uid)).data.lastRef == request.resource.data.appId
+        && getAfter(docPath('wallets', request.auth.uid)).data.updatedAt == request.time;
       allow update, delete: if isAdmin();
+    }
+
+    match /rewards/{key} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if verified() && validReward();
+      allow update, delete: if isAdmin();
+
+      function validReward() {
+        let d = request.resource.data;
+        let install = docPath('installs', myKey(d.appId));
+        return d.keys().hasOnly(['uid','appId','versionCode','at'])
+          && d.uid == request.auth.uid
+          && key == myKey(d.appId) + '_' + string(d.versionCode)
+          && d.versionCode == appData(d.appId).versionCode
+          && get(install).data.versionCode < d.versionCode
+          && getAfter(install).data.versionCode == d.versionCode
+          && d.at == request.time
+          && getAfter(docPath('wallets', request.auth.uid)).data.lastRef == key
+          && getAfter(docPath('wallets', request.auth.uid)).data.updatedAt == request.time;
+      }
+    }
+
+    match /installs/{key} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if verified() && validInstall()
+        && request.resource.data.installedAt == request.time;
+      allow update: if verified() && validInstall()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.installedAt == resource.data.installedAt;
+      allow delete: if isAdmin();
+
+      function validInstall() {
+        let d = request.resource.data;
+        let a = appData(d.appId);
+        return d.keys().hasOnly(['uid','appId','appName','version','versionCode','email','installedAt','updatedAt'])
+          && d.uid == request.auth.uid
+          && d.email == request.auth.token.email
+          && key == myKey(d.appId)
+          && a.visible == true
+          && d.versionCode == a.versionCode
+          && d.version == a.version && d.appName == a.name
+          && (a.cost == 0 || existsAfter(docPath('unlocks', key)))
+          && d.updatedAt == request.time;
+      }
+    }
+
+    // Install / update history for the admin.
+    match /events/{eventId} {
+      allow read, delete: if isAdmin();
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['uid','email','appId','appName','version','type','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.type in ['install','update']
+        && text(request.resource.data.appName, 1, 80)
+        && text(request.resource.data.version, 1, 30)
+        && exists(docPath('apps', request.resource.data.appId))
+        && request.resource.data.at == request.time;
+    }
+
+    // One review per user per app, only after installing it.
+    match /reviews/{key} {
+      allow read: if true;
+      allow create, update: if verified() && validReview();
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      function validReview() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid','appId','stars','text','name','photoURL','updatedAt'])
+          && d.uid == request.auth.uid
+          && key == d.appId + '_' + request.auth.uid
+          && exists(docPath('installs', myKey(d.appId)))
+          && d.stars is int && d.stars >= 1 && d.stars <= 5
+          && text(d.text, 0, 500) && text(d.name, 1, 80) && text(d.photoURL, 0, 2000)
+          && d.updatedAt == request.time;
+      }
+    }
+
+    // Developer applications. Mobile numbers are private to the sender and admin.
+    match /applications/{ticket} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if verified() && validApplication();
+      allow update, delete: if isAdmin();
+
+      function validApplication() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ticket','uid','email','name','mobile','appName','appType','apkUrl','description','status','adminNote','history','createdAt','updatedAt'])
+          && ticket.matches('NX-[0-9]{8}-[A-Z0-9]{6}') && d.ticket == ticket
+          && d.uid == request.auth.uid
+          && d.email == request.auth.token.email
+          && text(d.name, 1, 80) && d.mobile is string && d.mobile.matches('[6-9][0-9]{9}')
+          && text(d.appName, 1, 80) && text(d.appType, 1, 30) && text(d.description, 1, 1000)
+          && text(d.apkUrl, 0, 2000) && (d.apkUrl == '' || d.apkUrl.matches('https?://.*'))
+          && d.status == 'pending' && d.adminNote == ''
+          && d.history is list && d.history.size() == 1 && d.history[0].status == 'pending'
+          && d.createdAt == request.time && d.updatedAt == request.time;
+      }
     }
   }
 }
