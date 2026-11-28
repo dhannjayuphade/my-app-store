@@ -10,14 +10,23 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // The owner is always an admin. Other admins: add a document in the
+    // "admins" collection from the Firebase Console, with the email as its ID.
     function isAdmin() {
-      return verified() && request.auth.token.email == "dhannjayuphade5@gmail.com";
+      return verified() && (request.auth.token.email == "dhannjayuphade5@gmail.com"
+        || exists(docPath('admins', request.auth.token.email)));
     }
     function mine(uid) { return signedIn() && request.auth.uid == uid; }
     function docPath(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
     function appData(appId) { return get(docPath('apps', appId)).data; }
     function myKey(appId) { return request.auth.uid + '_' + appId; }
     function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    // Only the Firebase Console can add or remove admins.
+    match /admins/{email} {
+      allow get: if verified() && request.auth.token.email == email;
+      allow list, write: if false;
+    }
 
     match /users/{uid} {
       allow read: if mine(uid) || isAdmin();
@@ -39,7 +48,7 @@ service cloud.firestore {
 
     // Store listing. Only the admin can change it.
     match /apps/{appId} {
-      allow read: if isAdmin() || resource.data.visible == true;
+      allow read: if resource.data.visible == true || isAdmin();
       allow write: if isAdmin();
     }
     match /appMedia/{appId} {
