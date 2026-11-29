@@ -31,6 +31,11 @@ export const webUrl = v => {
   try { const u = new URL(String(v || "").trim()); return ["http:", "https:"].includes(u.protocol) ? u.href : ""; }
   catch { return ""; }
 };
+/** A link that opens an installed app (its deep link). Script-like schemes are refused. */
+export const appLink = v => {
+  const s = String(v || "").trim();
+  return /^[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(s) && !/^(javascript|data|vbscript|file|blob):/i.test(s) ? s : "";
+};
 /** Image source safe to place inside an HTML attribute. */
 export const imgSrc = v => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : esc(webUrl(v));
 /** Icon with a coloured letter behind it, shown if the image is missing. */

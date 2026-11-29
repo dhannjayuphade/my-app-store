@@ -21,6 +21,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--a);box-shadow:0 0 0 3
 .btn,.primary,.ok,.warn,.danger{border-radius:999px;padding:10px 18px;font-weight:800;border:1px solid var(--line);background:var(--card2);text-decoration:none;display:inline-block;text-align:center;transition:transform .15s,box-shadow .25s,filter .2s}
 .primary{border:0;color:#fff;background:linear-gradient(100deg,var(--a),var(--b));box-shadow:0 6px 20px #6d5dfc44}
 .ok{background:#103427;border-color:#1f6b4d;color:var(--ok)}.warn{background:#332910;border-color:#6e5719;color:var(--warn)}.danger{background:#351620;border-color:#722c3d;color:var(--bad)}
+a.wide{display:block}
 .btn:hover,.primary:hover,.ok:hover,.warn:hover,.danger:hover{transform:translateY(-1px);filter:brightness(1.12)}
 button:active,a:active{transform:scale(.96)}.wide{width:100%}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}.space{margin-top:14px}
@@ -49,7 +50,8 @@ button:active,a:active{transform:scale(.96)}.wide{width:100%}
 .sheet{width:min(720px,100%);max-height:94vh;overflow:auto;background:#101626;border:1px solid var(--line);border-radius:28px 28px 0 0;padding:20px;animation:up .38s cubic-bezier(.2,.8,.2,1)}
 .close{float:right}
 label{display:block;font-weight:700;margin:12px 0 6px}
-.progress{height:8px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:12px}.progress b{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));animation:fill 1.1s ease forwards}
+.progress{height:8px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:12px}.progress b.moving{width:40%;animation:slide 1s ease-in-out infinite alternate}@keyframes slide{to{transform:translateX(150%)}}
+.progress b{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
 .points{font-size:62px;font-weight:900;color:var(--warn);animation:pop .5s}
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0e1322f2;border-top:1px solid var(--line);backdrop-filter:blur(14px)}
 .nav{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:7px}
@@ -66,7 +68,6 @@ label{display:block;font-weight:700;margin:12px 0 6px}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{50%{transform:scale(1.25)}}
 @keyframes shimmer{to{background-position:-200% 0}}
-@keyframes fill{from{width:0}to{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -108,8 +109,9 @@ label{display:block;font-weight:700;margin:12px 0 6px}
   <div id="profileBox"></div>
   <div id="loginBox" class="card">
     <h2>Sign in to Nexora</h2>
-    <button class="primary wide" data-act="google">Continue with Google</button>
-    <p class="muted" style="text-align:center">or use email</p>
+    <div id="googleBox"><button class="primary wide" data-act="google">Continue with Google</button>
+    <p class="muted" style="text-align:center">or use email</p></div>
+    <p id="appHint" class="muted hidden">In the app, sign in with email. Used Google on the website? Type that Gmail and press Forgot password to set a password.</p>
     <form id="emailForm">
       <input id="eName" placeholder="Your name (new account only)" maxlength="80" autocomplete="name">
       <label for="eMail">Email</label><input id="eMail" type="email" required autocomplete="email">
@@ -143,14 +145,34 @@ label{display:block;font-weight:700;margin:12px 0 6px}
 <script type="module">
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, doc, query, where, limit, onSnapshot, getDoc, setDoc, writeBatch, serverTimestamp, increment, Timestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { auth, db, $, esc, webUrl, imgSrc, icon, when, millis, stars, toast, actions, friendly, CATEGORIES, INSTALL_POINTS, INVITE_POINTS, UPDATE_POINTS } from "./common.js";
+import { auth, db, $, esc, webUrl, appLink, imgSrc, icon, when, millis, stars, toast, actions, friendly, CATEGORIES, INSTALL_POINTS, INVITE_POINTS, UPDATE_POINTS } from "./common.js";
 
 let user = null, apps = [], reviews = [], installs = {}, unlocks = new Set(), applications = [], points = 0;
-let category = "All", openId = null, myStars = 0, subs = [], busy = false, fileLink = null, shots = [];
+let category = "All", openId = null, myStars = 0, subs = [], busy = null, progress = null, fileLink = null, shots = [];
 
 try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[A-Za-z0-9]{10,128}$/.test(r)) localStorage.setItem("nxRef", r); } catch {}
 
 const verified = () => !!user?.emailVerified;
+// Inside the Nexora Android app, downloading and installing is done by the app itself.
+const inApp = /NexoraApp\//.test(navigator.userAgent), device = {};
+const toApp = (action, params) => location.href = `nexora://${action}?${new URLSearchParams(params)}`;
+window.nxNative = (id, state, number, message) => {
+  device[id] = { state, number };
+  if (state === "failed") toast(message);
+  if (openId === id) renderDetail();
+};
+window.nxBack = () => { if (!openId) return false; closeDetail(); return true; };
+function appButtons(a) {
+  const d = device[a.id] || {};
+  if (d.state === "downloading") return `<button class="primary wide" disabled>Downloading ${d.number}%</button><div class="progress"><b style="width:${d.number}%"></b></div>`;
+  if (d.state === "installing" || d.state === "confirm") return `<button class="primary wide" disabled>Installing...</button><div class="progress"><b class="moving"></b></div>${d.state === "confirm" ? `<small>Press Install in the Android window.</small><button class="btn wide space" data-act="install">Try again</button>` : ""}`;
+  if (busy === a.id) return `<button class="primary wide" disabled>Preparing...</button>`;
+  const here = d.state === "installed", current = here && d.number >= a.versionCode && !hasUpdate(a);
+  const open = here ? `<button class="ok wide space" data-act="openApp">Open</button>` : "";
+  if (current) return open;
+  const text = a.cost > 0 && !unlocks.has(a.id) ? label(a) : here ? "Update" : "Install";
+  return `<button class="primary wide" data-act="install">${esc(text)}</button>${open}`;
+}
 const rating = id => { const r = reviews.filter(x => x.appId === id); return { n: r.length, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0 }; };
 const hasUpdate = a => installs[a.id] && installs[a.id].versionCode < a.versionCode;
 const label = a => hasUpdate(a) ? "Update" : installs[a.id] ? "Download again" : a.cost > 0 && !unlocks.has(a.id) ? `Unlock for ${a.cost} points` : "Install";
@@ -209,12 +231,15 @@ function renderDetail() {
   const a = apps.find(x => x.id === openId);
   if (!a) return closeDetail();
   const r = rating(a.id);
-  const link = fileLink?.id === a.id && fileLink.versionCode === a.versionCode ? fileLink.url : "";
+  const link = fileLink?.id === a.id && fileLink.versionCode === a.versionCode ? fileLink : null;
+  const open = appLink(a.openLink);
+  const openBtn = open && installs[a.id] && !hasUpdate(a) ? `<a class="ok wide space" href="${esc(open)}">Open</a>` : "";
   $("dTop").innerHTML = `<div class="row">${icon(a.icon, a.name, "big")}<div class="grow"><h2>${esc(a.name)}</h2><div class="muted">${esc(a.developer)} • ${esc(a.category)}</div>${badge(a)}</div></div>
   <div class="stats"><div class="card"><small>Rating</small><b>${r.n ? r.avg.toFixed(1) + " ★" : "—"}</b></div><div class="card"><small>Reviews</small><b>${r.n}</b></div><div class="card"><small>Version</small><b>${esc(a.version)}</b></div><div class="card"><small>Size</small><b>${esc(a.size || "—")}</b></div></div>
-  ${busy ? `<button class="primary wide" disabled>Preparing...</button><div class="progress"><b></b></div>`
-    : link ? `<a class="primary wide" href="${esc(link)}" target="_blank" rel="noopener noreferrer">⬇ Download APK</a><small>Open the downloaded file to ${installs[a.id] ? "install or update" : "install"}.</small>`
-    : `<button class="primary wide" data-act="install">${esc(label(a))}</button>`}
+  ${inApp ? appButtons(a) : busy === a.id ? `<button class="primary wide" disabled id="dlText">${esc(progressText())}</button><div class="progress"><b id="dlBar" style="width:${progress?.percent || 0}%"></b></div>`
+    : link?.saved ? `<div class="card"><b>✓ Download complete</b><br><small>To finish, tap the downloaded file (in the notification or Downloads) and press Install.</small></div>${openBtn}<a class="btn wide space" href="${esc(link.url)}" download="${esc(link.name)}">Save file again</a>`
+    : link ? `<a class="primary wide" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">⬇ Download APK</a><small>Open the downloaded file to ${installs[a.id] ? "install or update" : "install"}.</small>${openBtn}`
+    : `<button class="primary wide" data-act="install">${esc(label(a))}</button>${openBtn}`}
   ${shots.length ? `<div class="shots">${shots.map(s => `<img src="${imgSrc(s)}" alt="Screenshot">`).join("")}</div>` : ""}
   <h3 class="space">About this app</h3><p style="white-space:pre-line">${esc(a.description)}</p>`;
   $("reviewForm").classList.toggle("hidden", !(verified() && installs[a.id]));
@@ -227,6 +252,7 @@ async function openDetail(id) {
   const mine = reviews.find(r => r.appId === id && r.uid === user?.uid);
   myStars = mine?.stars || 0; $("rText").value = mine?.text || ""; renderRate(); renderDetail();
   $("modal").classList.add("show"); $("modal").firstElementChild.scrollTop = 0;
+  if (inApp) toApp("status", { id });
   const m = await getDoc(doc(db, "appMedia", id));
   if (openId === id) { shots = m.data()?.screenshots || []; renderDetail(); }
 }
@@ -243,7 +269,7 @@ async function install() {
   const mine = installs[a.id], locked = a.cost > 0 && !unlocks.has(a.id), updating = hasUpdate(a);
   if (locked && points < a.cost) return toast(`You need ${a.cost - points} more points.`);
   if (locked && !confirm(`Use ${a.cost} points to unlock ${a.name}?`)) return;
-  busy = true; renderDetail();
+  busy = a.id; progress = null; renderDetail();
   try {
     const key = `${user.uid}_${a.id}`, wallet = doc(db, "wallets", user.uid);
     if (locked) {
@@ -270,9 +296,44 @@ async function install() {
       if (earned) toast(`+${INSTALL_POINTS} points for installing!`);
       if (updating) toast(`+${UPDATE_POINTS} points for updating!`);
     }
-    await new Promise(done => setTimeout(done, 900));
-    fileLink = { id: a.id, versionCode: a.versionCode, url };
-  } finally { busy = false; renderDetail(); }
+    if (inApp) {
+      device[a.id] = { state: "downloading", number: 0 };
+      toApp("install", { id: a.id, v: a.versionCode, url });
+      return;
+    }
+    // Files hosted on this website can be downloaded here with a real progress bar.
+    // Other hosts (Drive, GitHub Releases) do not allow it, so they get a normal link.
+    let file = { url };
+    if (new URL(url).origin === location.origin) {
+      try { file = await download(url); }
+      catch (e) { console.warn(e); toast("Could not download here. Use the Download button."); }
+    }
+    if (user) {
+      if (fileLink?.saved) URL.revokeObjectURL(fileLink.url);
+      fileLink = { ...file, id: a.id, versionCode: a.versionCode };
+    }
+  } finally { busy = null; progress = null; renderDetail(); }
+}
+
+const mb = bytes => (bytes / 1048576).toFixed(1);
+const progressText = () => !progress ? "Preparing..." : progress.percent !== null ? `Downloading ${progress.percent}% of ${mb(progress.total)} MB` : `Downloading ${mb(progress.received)} MB`;
+async function download(url) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok || !res.body || (res.headers.get("content-type") || "").includes("text/html")) throw new Error("File not found");
+  const total = Number(res.headers.get("content-length")) || 0, reader = res.body.getReader(), parts = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); received += value.length;
+    // content-length can be the compressed size, so never show more than 100%
+    progress = { received, total, percent: total && received <= total ? Math.round(received / total * 100) : null };
+    if ($("dlText")) { $("dlText").textContent = progressText(); $("dlBar").style.width = `${progress.percent || 0}%`; }
+  }
+  const name = decodeURIComponent(new URL(url).pathname.split("/").pop()) || "app.apk";
+  const local = URL.createObjectURL(new Blob(parts, { type: "application/vnd.android.package-archive" }));
+  Object.assign(document.createElement("a"), { href: local, download: name }).click();
+  return { url: local, name, saved: true };
 }
 
 /* ---------- pages and actions ---------- */
@@ -290,6 +351,7 @@ actions({
   close: closeDetail,
   star: d => { myStars = +d.n; renderRate(); },
   install,
+  openApp: () => toApp("open", { id: openId }),
   google: async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); await signInWithPopup(auth, p); },
   logout: () => signOut(auth),
   forgot: async () => { const m = $("eMail").value.trim(); if (!m) return toast("Type your email first."); await sendPasswordResetEmail(auth, m); toast("Password reset link sent."); },
@@ -300,6 +362,7 @@ actions({
 
 $("search").addEventListener("input", () => { showPage("home"); renderHome(); });
 $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeDetail(); });
+$("googleBox").classList.toggle("hidden", inApp); $("appHint").classList.toggle("hidden", !inApp);
 $("fType").innerHTML = CATEGORIES.map(c => `<option>${c}</option>`).join("");
 
 $("emailForm").addEventListener("submit", async e => {

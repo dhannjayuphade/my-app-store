@@ -96,6 +96,8 @@ label{display:block;font-weight:700;margin:12px 0 6px}
   <label for="shotFiles">Screenshots (up to 5)</label><input id="shotFiles" type="file" accept="image/*" multiple>
   <small>Choosing new screenshots replaces the old ones.</small>
   <label for="u">APK download link *</label><input id="u" type="url" required maxlength="2000" placeholder="https://...">
+  <label for="o">Open link (optional)</label><input id="o" maxlength="500" placeholder="e.g. myapp://open">
+  <small>Shows an Open button after download. Works only if your app supports this deep link.</small>
   <label for="v">Version name *</label><input id="v" required maxlength="30" value="1.0.0">
   <label for="z">Size</label><input id="z" maxlength="30" placeholder="e.g. 24 MB">
   <label for="cost">Points needed (0 = free)</label><input id="cost" type="number" min="0" max="100000" step="1" value="0" required>
@@ -107,7 +109,7 @@ label{display:block;font-weight:700;margin:12px 0 6px}
 <script type="module">
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, doc, query, orderBy, limit, onSnapshot, getDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, arrayUnion, Timestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { auth, db, $, esc, webUrl, icon, when, millis, stars, toast, actions, friendly, ADMIN_EMAIL, CATEGORIES } from "./common.js";
+import { auth, db, $, esc, webUrl, appLink, icon, when, millis, stars, toast, actions, friendly, ADMIN_EMAIL, CATEGORIES } from "./common.js";
 
 const data = { apps: [], applications: [], users: [], wallets: [], installs: [], events: [], reviews: [] };
 const tabs = { apps: "Apps", applications: "Applications", users: "Users", events: "Activity", reviews: "Reviews" };
@@ -183,7 +185,7 @@ async function openForm(id, values) {
   $("form").reset();
   $("formTitle").textContent = id ? "Edit app" : "Add app";
   $("n").value = a.name || ""; $("d").value = a.developer || ""; $("c").value = a.category || "Other"; $("x").value = a.description || "";
-  $("iconUrl").value = webUrl(a.icon); $("v").value = a.version || "1.0.0"; $("z").value = a.size || ""; $("cost").value = a.cost || 0;
+  $("iconUrl").value = webUrl(a.icon); $("v").value = a.version || "1.0.0"; $("z").value = a.size || ""; $("o").value = a.openLink || ""; $("cost").value = a.cost || 0;
   $("vis").value = String(id ? a.visible : true); $("u").value = a.url || "";
   if (id) $("u").value = (await getDoc(doc(db, "appFiles", id))).data()?.url || "";
   $("modal").classList.add("show");
@@ -193,6 +195,8 @@ $("form").addEventListener("submit", async e => {
   e.preventDefault();
   const url = webUrl($("u").value);
   if (!url) return toast("APK link must start with https://");
+  const openLink = appLink($("o").value);
+  if ($("o").value.trim() && !openLink) return toast("Open link must look like myapp://open");
   $("save").disabled = true;
   try {
     const ref = editing ? doc(db, "apps", editing) : doc(collection(db, "apps"));
@@ -202,7 +206,7 @@ $("form").addEventListener("submit", async e => {
     const files = [...$("shotFiles").files].slice(0, 5);
     const screenshots = await Promise.all(files.map(f => shrink(f, 1100, 180000)));
     const b = writeBatch(db);
-    b.set(ref, { name: $("n").value.trim(), developer: $("d").value.trim(), category: $("c").value, description: $("x").value.trim(), icon: logo, version: $("v").value.trim(), versionCode: old?.versionCode || 1, size: $("z").value.trim(), cost: Math.max(0, Math.floor(+$("cost").value || 0)), visible: $("vis").value === "true", createdAt: old?.createdAt || serverTimestamp(), updatedAt: serverTimestamp() });
+    b.set(ref, { name: $("n").value.trim(), developer: $("d").value.trim(), category: $("c").value, description: $("x").value.trim(), icon: logo, version: $("v").value.trim(), versionCode: old?.versionCode || 1, size: $("z").value.trim(), openLink, cost: Math.max(0, Math.floor(+$("cost").value || 0)), visible: $("vis").value === "true", createdAt: old?.createdAt || serverTimestamp(), updatedAt: serverTimestamp() });
     b.set(doc(db, "appFiles", ref.id), { url });
     if (screenshots.length) b.set(doc(db, "appMedia", ref.id), { screenshots });
     await b.commit();
