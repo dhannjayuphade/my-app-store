@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b14">
+<title>Nexora • App Store</title>
+<style>
+:root{--bg:#080b14;--card:#121827;--card2:#1a2235;--text:#f6f7fb;--muted:#9aa4bd;--line:#242d45;--a:#6d5dfc;--b:#35c2ff;--ok:#3ddc97;--warn:#ffcb52;--bad:#ff7a8f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 10% -10%,#241d5c66,transparent),radial-gradient(700px 500px at 100% 0,#0b4a6a55,transparent),var(--bg);background-attachment:fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",Arial,sans-serif;padding-bottom:92px;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.6;cursor:wait}a{color:var(--b)}
+h1,h2,h3{margin:0 0 8px}small,.muted{color:var(--muted)}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:10;background:#080b14d9;border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
+.head,.wrap{max-width:1100px;margin:auto;padding:12px 16px}.head{display:flex;gap:10px;align-items:center}.wrap{padding-top:6px}
+.brand{display:flex;gap:9px;align-items:center;font-size:20px;font-weight:900;color:#fff;text-decoration:none}
+.logo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b),var(--a));background-size:200% 200%;animation:flow 5s ease infinite}
+.grow{flex:1;min-width:0}
+input,textarea,select{width:100%;padding:12px 14px;background:#0b101c;border:1px solid var(--line);border-radius:13px;outline:0;transition:border .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--a);box-shadow:0 0 0 3px #6d5dfc33}textarea{min-height:90px;resize:vertical}
+.btn,.primary,.ok,.warn,.danger{border-radius:999px;padding:10px 18px;font-weight:800;border:1px solid var(--line);background:var(--card2);text-decoration:none;display:inline-block;text-align:center;transition:transform .15s,box-shadow .25s,filter .2s}
+.primary{border:0;color:#fff;background:linear-gradient(100deg,var(--a),var(--b));box-shadow:0 6px 20px #6d5dfc44}
+.ok{background:#103427;border-color:#1f6b4d;color:var(--ok)}.warn{background:#332910;border-color:#6e5719;color:var(--warn)}.danger{background:#351620;border-color:#722c3d;color:var(--bad)}
+a.wide{display:block}
+.btn:hover,.primary:hover,.ok:hover,.warn:hover,.danger:hover{transform:translateY(-1px);filter:brightness(1.12)}
+button:active,a:active{transform:scale(.96)}.wide{width:100%}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}.space{margin-top:14px}
+.card{background:linear-gradient(160deg,var(--card),#0f1422);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:28px 22px;margin:12px 0;background:linear-gradient(120deg,#3b2bb8,#0e6f9e,#5a2a9e,#3b2bb8);background-size:300% 300%;animation:flow 12s ease infinite}
+.hero h1{font-size:clamp(28px,7vw,46px);line-height:1.08}.hero p{margin:0;color:#dfe6ff;max-width:560px}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:#ffffff1c;animation:float 7s ease-in-out infinite}
+.hero:before{width:150px;height:150px;right:-30px;top:-45px}.hero:after{width:80px;height:80px;right:90px;bottom:-30px;animation-delay:-3s}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scrollbar-width:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:8px 15px;transition:.2s}.chip.active{color:#fff;border-color:transparent;background:linear-gradient(100deg,var(--a),var(--b))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.tile{display:flex;gap:13px;align-items:center;text-align:left;width:100%;margin:0;transition:transform .25s,border-color .25s,box-shadow .25s}
+.tile:hover{transform:translateY(-4px);border-color:var(--a);box-shadow:0 14px 34px #0008}
+.in{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.icon,.avatar,.big{position:relative;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:900;width:62px;height:62px;border-radius:18px;background:linear-gradient(135deg,#4538c9,#1787b8);font-size:25px}
+.big{width:92px;height:92px;border-radius:26px;font-size:38px}.avatar{width:46px;height:46px;border-radius:50%;font-size:19px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;background:#252e48;font-size:12px;font-weight:800;text-transform:capitalize}
+.badge.pending,.badge.paid{background:#3a2e12;color:var(--warn)}.badge.accepted,.badge.free{background:#10382a;color:var(--ok)}.badge.rejected,.badge.off{background:#3b1823;color:var(--bad)}
+.stars i{font-style:normal;color:#3a4462}.stars i.on{color:var(--warn)}
+.shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 0}.shots img{height:280px;border-radius:16px;scroll-snap-align:start;border:1px solid var(--line)}
+.rate{display:flex;gap:4px}.rate button{border:0;background:none;font-size:36px;padding:0 3px;color:#3a4462;transition:transform .2s,color .2s}.rate button.on{color:var(--warn);animation:pop .35s}
+.empty{grid-column:1/-1;text-align:center;padding:42px 18px;color:var(--muted);border:1px dashed var(--line);border-radius:20px}
+.skeleton{height:96px;border-radius:22px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.modal{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:flex-end;justify-content:center}.modal.show{display:flex;animation:fade .25s}
+.sheet{width:min(720px,100%);max-height:94vh;overflow:auto;background:#101626;border:1px solid var(--line);border-radius:28px 28px 0 0;padding:20px;animation:up .38s cubic-bezier(.2,.8,.2,1)}
+.close{float:right}
+label{display:block;font-weight:700;margin:12px 0 6px}
+.progress{height:8px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:12px}.progress b.moving{width:40%;animation:slide 1s ease-in-out infinite alternate}@keyframes slide{to{transform:translateX(150%)}}
+.progress b{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
+.points{font-size:62px;font-weight:900;color:var(--warn);animation:pop .5s}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0e1322f2;border-top:1px solid var(--line);backdrop-filter:blur(14px)}
+.nav{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:7px}
+.nav button{position:relative;border:0;background:none;color:var(--muted);padding:7px 2px;border-radius:15px;font-size:12px;font-weight:700;transition:.25s}.nav button span{display:block;font-size:21px}
+.nav button.active{background:#232c4a;color:#fff}.nav button.active span{animation:pop .4s}
+.dot{position:absolute;top:2px;right:18%;min-width:18px;border-radius:9px;background:var(--bad);color:#25040a;font-style:normal;font-size:11px;line-height:18px}
+.view{animation:rise .35s ease}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0}.stats .card{margin:0}.stats b{display:block;font-size:28px}
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);width:max-content;max-width:92%;background:#fff;color:#111;padding:12px 17px;border-radius:15px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:60;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes float{50%{transform:translateY(18px) scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{50%{transform:scale(1.25)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="head">
+<a class="brand" href="#" data-act="page" data-p="home"><span class="logo">N</span><span>Nexora</span></a>
+<div class="grow"><input id="search" type="search" placeholder="Search" aria-label="Search apps" autocomplete="off"></div>
+<button class="btn" id="userBtn" data-act="page" data-p="profile">Sign in</button>
+</div></header>
+
+<main class="wrap">
+<section id="home" class="view">
+  <div class="hero"><h1>Discover apps.<br>Earn points.</h1><p>Install, update, review and invite friends on Nexora.</p></div>
+  <div id="shareNexora"></div>
+  <div id="chips" class="chips"></div>
+  <div id="apps" class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+</section>
+
+<section id="mine" class="view hidden"><h2>My Apps</h2><div id="mineBox" class="grid"></div></section>
+
+<section id="upload" class="view hidden">
+  <h2>Publish your app</h2>
+  <div id="uploadGate"></div>
+  <form id="applyForm" class="card hidden">
+    <label for="fName">Your name *</label><input id="fName" required maxlength="80">
+    <label for="fMobile">Mobile / WhatsApp number *</label><input id="fMobile" type="tel" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 digit number">
+    <label for="fApp">App name *</label><input id="fApp" required maxlength="80">
+    <label for="fType">App type *</label><select id="fType"></select>
+    <label for="fUrl">APK download link</label><input id="fUrl" type="url" maxlength="2000" placeholder="https://...">
+    <label for="fDesc">About your app *</label><textarea id="fDesc" required maxlength="1000"></textarea>
+    <button class="primary wide space" id="applyBtn">Send application</button>
+    <small>Your mobile number is visible only to you and the admin.</small>
+  </form>
+  <h3 class="space">My applications</h3><div id="history"></div>
+</section>
+
+<section id="rewards" class="view hidden"><div id="rewardsBox"></div></section>
+
+<section id="profile" class="view hidden">
+  <div id="profileBox"></div>
+  <div id="loginBox" class="card">
+    <h2>Sign in to Nexora</h2>
+    <div id="googleBox"><button class="primary wide" data-act="google">Continue with Google</button>
+    <p class="muted" style="text-align:center">or use email</p></div>
+    <p id="appHint" class="muted hidden">In the app, sign in with email. Used Google on the website? Type that Gmail and press Forgot password to set a password.</p>
+    <form id="emailForm">
+      <input id="eName" placeholder="Your name (new account only)" maxlength="80" autocomplete="name">
+      <label for="eMail">Email</label><input id="eMail" type="email" required autocomplete="email">
+      <label for="ePass">Password</label><input id="ePass" type="password" required minlength="6" autocomplete="current-password">
+      <div class="row space"><button class="primary" value="in">Sign in</button><button class="btn" value="new">Create account</button><button type="button" class="btn" data-act="forgot">Forgot password</button></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<div class="bottom"><nav class="nav">
+<button class="active" data-act="page" data-p="home"><span>⌂</span>Home</button>
+<button data-act="page" data-p="mine"><span>▦</span>My Apps<i id="updDot" class="dot hidden"></i></button>
+<button data-act="page" data-p="upload"><span>＋</span>Upload</button>
+<button data-act="page" data-p="rewards"><span>★</span>Points</button>
+<button data-act="page" data-p="profile"><span>♙</span>Profile</button>
+</nav></div>
+
+<div id="modal" class="modal"><div class="sheet">
+<button class="btn close" data-act="close" aria-label="Close">✕</button>
+<div id="dTop"></div>
+<form id="reviewForm" class="card hidden">
+  <h3>Rate this app</h3><div class="rate" id="rate"></div>
+  <textarea id="rText" maxlength="500" placeholder="Write your review (optional)"></textarea>
+  <button class="primary space">Post review</button>
+</form>
+<div id="dReviews"></div>
+</div></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script type="module">
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { collection, doc, query, where, limit, onSnapshot, getDoc, setDoc, writeBatch, serverTimestamp, increment, Timestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { auth, db, $, esc, webUrl, appLink, imgSrc, icon, when, millis, stars, toast, actions, friendly, CATEGORIES, INSTALL_POINTS, INVITE_POINTS, UPDATE_POINTS } from "./common.js";
+
+let user = null, apps = [], reviews = [], installs = {}, unlocks = new Set(), applications = [], points = 0;
+let category = "All", openId = null, myStars = 0, subs = [], busy = null, progress = null, fileLink = null, shots = [];
+
+try { const r = new URLSearchParams(location.search).get("ref"); if (r && /^[A-Za-z0-9]{10,128}$/.test(r)) localStorage.setItem("nxRef", r); } catch {}
+
+const verified = () => !!user?.emailVerified;
+// Inside the Nexora Android app, downloading and installing is done by the app itself.
+const inApp = /NexoraApp\//.test(navigator.userAgent), device = {};
+const toApp = (action, params) => location.href = `nexora://${action}?${new URLSearchParams(params)}`;
+window.nxNative = (id, state, number, message) => {
+  device[id] = { state, number };
+  if (state === "failed") toast(message);
+  if (openId === id) renderDetail();
+};
+window.nxBack = () => { if (!openId) return false; closeDetail(); return true; };
+function appButtons(a) {
+  const d = device[a.id] || {};
+  if (d.state === "downloading") return `<button class="primary wide" disabled>Downloading ${d.number}%</button><div class="progress"><b style="width:${d.number}%"></b></div>`;
+  if (d.state === "installing" || d.state === "confirm") return `<button class="primary wide" disabled>Installing...</button><div class="progress"><b class="moving"></b></div>${d.state === "confirm" ? `<small>Press Install in the Android window.</small><button class="btn wide space" data-act="install">Try again</button>` : ""}`;
+  if (busy === a.id) return `<button class="primary wide" disabled>Preparing...</button>`;
+  const here = d.state === "installed", current = here && d.number >= a.versionCode && !hasUpdate(a);
+  const open = here ? `<button class="ok wide space" data-act="openApp">Open</button>` : "";
+  if (current) return open;
+  const text = a.cost > 0 && !unlocks.has(a.id) ? label(a) : here ? "Update" : "Install";
+  return `<button class="primary wide" data-act="install">${esc(text)}</button>${open}`;
+}
+const rating = id => { const r = reviews.filter(x => x.appId === id); return { n: r.length, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0 }; };
+const hasUpdate = a => installs[a.id] && installs[a.id].versionCode < a.versionCode;
+const label = a => hasUpdate(a) ? "Update" : installs[a.id] ? "Download again" : a.cost > 0 && !unlocks.has(a.id) ? `Unlock for ${a.cost} points` : "Install";
+const badge = a => a.cost > 0 ? `<span class="badge paid">${esc(a.cost)} pts</span>` : `<span class="badge free">Free</span>`;
+
+const tile = (a, i) => { const r = rating(a.id); return `<button class="card tile ${i === null ? "" : "in"}" style="animation-delay:${Math.min(i || 0, 12) * 60}ms" data-act="open" data-id="${esc(a.id)}">
+  ${icon(a.icon, a.name)}<span class="grow"><b>${esc(a.name)}</b><br><small>${esc(a.developer)} • ${esc(a.category)}</small><br>
+  <small>${r.n ? `${r.avg.toFixed(1)} ★ (${r.n})` : "New"}</small> ${badge(a)} ${hasUpdate(a) ? '<span class="badge pending">Update</span>' : ""}</span></button>`; };
+
+let firstPaint = true;
+function renderHome() {
+  $("shareNexora").innerHTML = `<div class="card"><b>Share Nexora</b><br><small>Send this app store to your friends.</small>${shareButtons()}</div>`;
+  $("chips").innerHTML = ["All", ...CATEGORIES].map(c => `<button class="chip ${c === category ? "active" : ""}" data-act="cat" data-c="${c}">${c}</button>`).join("");
+  const q = $("search").value.toLowerCase().trim();
+  const list = apps.filter(a => (category === "All" || a.category === category) && (!q || [a.name, a.developer, a.description, a.category].join(" ").toLowerCase().includes(q)));
+  $("apps").innerHTML = list.length ? list.map((a, i) => tile(a, firstPaint ? i : null)).join("") : `<div class="empty">No apps found.</div>`;
+  if (apps.length) firstPaint = false;
+}
+function renderMine() {
+  const list = apps.filter(a => installs[a.id]).sort((a, b) => hasUpdate(b) - hasUpdate(a));
+  $("mineBox").innerHTML = !user ? `<div class="empty">Sign in to see your apps.</div>` : list.length ? list.map(a => tile(a, null)).join("") : `<div class="empty">You have not installed any app yet.</div>`;
+  const n = apps.filter(hasUpdate).length;
+  $("updDot").textContent = n; $("updDot").classList.toggle("hidden", !n);
+}
+const gate = text => !user ? `<div class="card"><p>${text}</p><button class="primary" data-act="page" data-p="profile">Sign in</button></div>`
+  : !verified() ? `<div class="card"><h3>Verify your email</h3><p>We sent a link to <b>${esc(user.email)}</b>. Open it, then press the button below. Check the spam folder too.</p><div class="row"><button class="primary" data-act="checkVerify">I have verified</button><button class="btn" data-act="resend">Send again</button></div></div>` : "";
+
+function renderUpload() {
+  $("uploadGate").innerHTML = gate("Sign in to send your app.");
+  $("applyForm").classList.toggle("hidden", !verified());
+  $("history").innerHTML = applications.length ? [...applications].sort((a, b) => millis(b.createdAt) - millis(a.createdAt)).map(x => `<div class="card">
+    <div class="row between"><b>${esc(x.appName)}</b><span class="badge ${esc(x.status)}">${esc(x.status)}</span></div>
+    <small>ID: <b>${esc(x.ticket)}</b> • ${esc(x.appType)} • ${when(x.createdAt)}</small>
+    ${x.adminNote ? `<p>Admin: ${esc(x.adminNote)}</p>` : ""}
+    <div class="space">${(x.history || []).map(h => `<small>• <span class="badge ${esc(h.status)}">${esc(h.status)}</span> ${when(h.at)}</small><br>`).join("")}</div></div>`).join("") : `<div class="empty">No applications yet.</div>`;
+}
+const inviteLink = () => `${location.origin}${location.pathname}?ref=${user.uid}`;
+const APK_URL = "https://github.com/dhannjayuphade/my-app-store/releases/download/nexora-app/Nexora.apk";
+// Share links carry the invite code, so the sharer earns points from new users.
+const shareLink = appId => {
+  const q = new URLSearchParams();
+  if (appId) q.set("app", appId);
+  if (user) q.set("ref", user.uid);
+  return `${location.origin}${location.pathname}${String(q) ? "?" + q : ""}`;
+};
+const shareText = a => a ? `Get ${a.name} on Nexora App Store: ${shareLink(a.id)}` : `Nexora App Store: ${shareLink()}\nAndroid app: ${APK_URL}`;
+const shareButtons = a => `<div class="row space"><button class="primary" data-act="share" data-id="${esc(a?.id || "")}">↗ Share</button><a class="ok" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(a))}">WhatsApp</a>${a ? "" : inApp ? "" : `<a class="btn" href="${APK_URL}">⬇ Get Android app</a>`}</div>`;
+function renderRewards() {
+  $("rewardsBox").innerHTML = gate("Sign in to earn points.") || `<div class="card" style="text-align:center"><small>Your balance</small><div class="points">★ ${points}</div><p class="muted">Use points to unlock premium apps.</p></div>
+  <div class="card"><h3>Invite friends: +${INVITE_POINTS} points</h3><p class="muted">You get points when a new user opens your link and signs in.</p><input readonly value="${esc(inviteLink())}" aria-label="Your invite link">
+  <div class="row space"><button class="primary" data-act="copy">Copy link</button><a class="ok" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join me on Nexora App Store: " + inviteLink())}">Share on WhatsApp</a></div></div>
+  <div class="card"><h3>Install free apps: +${INSTALL_POINTS} points</h3><p class="muted">You get points the first time you install each free app.</p></div>
+  <div class="card"><h3>Update apps: +${UPDATE_POINTS} points</h3><p class="muted">Each new version of an app you installed gives points once.</p></div>`;
+}
+function renderProfile() {
+  $("userBtn").textContent = user ? "Account" : "Sign in";
+  $("loginBox").classList.toggle("hidden", !!user);
+  $("profileBox").innerHTML = !user ? "" : `<div class="card"><div class="row">${icon(user.photoURL, user.displayName || user.email, "big")}<div class="grow"><h2>${esc(user.displayName || "Nexora User")}</h2><div class="muted">${esc(user.email)}</div>
+  <span class="badge ${verified() ? "accepted" : "pending"}">${verified() ? "✓ Verified" : "Not verified"}</span></div></div>
+  <div class="stats"><div class="card"><small>Installed</small><b>${Object.keys(installs).length}</b></div><div class="card"><small>Points</small><b>${points}</b></div><div class="card"><small>My reviews</small><b>${reviews.filter(r => r.uid === user.uid).length}</b></div></div>
+  <button class="danger" data-act="logout">Sign out</button></div>${verified() ? "" : gate("")}`;
+}
+
+/* ---------- app detail ---------- */
+function renderDetail() {
+  if (!openId) return;
+  const a = apps.find(x => x.id === openId);
+  if (!a) return closeDetail();
+  const r = rating(a.id);
+  const link = fileLink?.id === a.id && fileLink.versionCode === a.versionCode ? fileLink : null;
+  const open = appLink(a.openLink);
+  const openBtn = open && installs[a.id] && !hasUpdate(a) ? `<a class="ok wide space" href="${esc(open)}">Open</a>` : "";
+  $("dTop").innerHTML = `<div class="row">${icon(a.icon, a.name, "big")}<div class="grow"><h2>${esc(a.name)}</h2><div class="muted">${esc(a.developer)} • ${esc(a.category)}</div>${badge(a)}</div></div>
+  <div class="stats"><div class="card"><small>Rating</small><b>${r.n ? r.avg.toFixed(1) + " ★" : "—"}</b></div><div class="card"><small>Reviews</small><b>${r.n}</b></div><div class="card"><small>Version</small><b>${esc(a.version)}</b></div><div class="card"><small>Size</small><b>${esc(a.size || "—")}</b></div></div>
+  ${inApp ? appButtons(a) : busy === a.id ? `<button class="primary wide" disabled id="dlText">${esc(progressText())}</button><div class="progress"><b id="dlBar" style="width:${progress?.percent || 0}%"></b></div>`
+    : link?.saved ? `<div class="card"><b>✓ Download complete</b><br><small>To finish, tap the downloaded file (in the notification or Downloads) and press Install.</small></div>${openBtn}<a class="btn wide space" href="${esc(link.url)}" download="${esc(link.name)}">Save file again</a>`
+    : link ? `<a class="primary wide" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">⬇ Download APK</a><small>Open the downloaded file to ${installs[a.id] ? "install or update" : "install"}.</small>${openBtn}`
+    : `<button class="primary wide" data-act="install">${esc(label(a))}</button>${openBtn}`}
+  ${shots.length ? `<div class="shots">${shots.map(s => `<img src="${imgSrc(s)}" alt="Screenshot">`).join("")}</div>` : ""}
+  ${shareButtons(a)}
+  <h3 class="space">About this app</h3><p style="white-space:pre-line">${esc(a.description)}</p>`;
+  $("reviewForm").classList.toggle("hidden", !(verified() && installs[a.id]));
+  const list = reviews.filter(x => x.appId === a.id).sort((x, y) => millis(y.updatedAt) - millis(x.updatedAt));
+  $("dReviews").innerHTML = `<h3>Reviews</h3>` + (list.length ? list.map(x => `<div class="card"><div class="row">${icon(x.photoURL, x.name, "avatar")}<div><b>${esc(x.name)}</b><br>${stars(x.stars)} <small>${when(x.updatedAt)}</small></div></div>${x.text ? `<p>${esc(x.text)}</p>` : ""}</div>`).join("") : `<div class="empty">No reviews yet. Install the app and be the first.</div>`);
+}
+const renderRate = () => $("rate").innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= myStars ? "on" : ""}" data-act="star" data-n="${i}" aria-label="${i} stars">★</button>`).join("");
+async function openDetail(id) {
+  openId = id; shots = []; fileLink = null;
+  const mine = reviews.find(r => r.appId === id && r.uid === user?.uid);
+  myStars = mine?.stars || 0; $("rText").value = mine?.text || ""; renderRate(); renderDetail();
+  $("modal").classList.add("show"); $("modal").firstElementChild.scrollTop = 0;
+  if (inApp) toApp("status", { id });
+  const m = await getDoc(doc(db, "appMedia", id));
+  if (openId === id) { shots = m.data()?.screenshots || []; renderDetail(); }
+}
+function closeDetail() { openId = null; $("modal").classList.remove("show"); }
+
+function needLogin() {
+  if (verified()) return false;
+  closeDetail(); showPage("profile"); toast(user ? "Please verify your email first." : "Please sign in first."); return true;
+}
+
+async function install() {
+  if (needLogin() || busy) return;
+  const a = apps.find(x => x.id === openId); if (!a) return;
+  const mine = installs[a.id], locked = a.cost > 0 && !unlocks.has(a.id), updating = hasUpdate(a);
+  if (locked && points < a.cost) return toast(`You need ${a.cost - points} more points.`);
+  if (locked && !confirm(`Use ${a.cost} points to unlock ${a.name}?`)) return;
+  busy = a.id; progress = null; renderDetail();
+  try {
+    const key = `${user.uid}_${a.id}`, wallet = doc(db, "wallets", user.uid);
+    if (locked) {
+      const b = writeBatch(db);
+      b.set(doc(db, "unlocks", key), { uid: user.uid, appId: a.id, cost: a.cost, at: serverTimestamp() });
+      b.update(wallet, { points: increment(-a.cost), lastType: "unlock", lastRef: a.id, updatedAt: serverTimestamp() });
+      await b.commit(); unlocks.add(a.id);
+    }
+    const url = webUrl((await getDoc(doc(db, "appFiles", a.id))).data()?.url);
+    if (!url) throw new Error("Download link is not available yet.");
+    if (!mine || updating) {
+      const b = writeBatch(db);
+      const data = { uid: user.uid, appId: a.id, appName: a.name, version: a.version, versionCode: a.versionCode, email: user.email, updatedAt: serverTimestamp() };
+      b.set(doc(db, "installs", key), { ...data, installedAt: mine ? mine.installedAt : serverTimestamp() });
+      b.set(doc(collection(db, "events")), { uid: user.uid, email: user.email, appId: a.id, appName: a.name, version: a.version, type: mine ? "update" : "install", at: serverTimestamp() });
+      if (updating) {
+        const rid = `${key}_${a.versionCode}`;
+        b.set(doc(db, "rewards", rid), { uid: user.uid, appId: a.id, versionCode: a.versionCode, at: serverTimestamp() });
+        b.update(wallet, { points: increment(UPDATE_POINTS), lastType: "update", lastRef: rid, updatedAt: serverTimestamp() });
+      }
+      const earned = !mine && a.cost === 0;
+      if (earned) b.update(wallet, { points: increment(INSTALL_POINTS), lastType: "install", lastRef: a.id, updatedAt: serverTimestamp() });
+      await b.commit();
+      if (earned) toast(`+${INSTALL_POINTS} points for installing!`);
+      if (updating) toast(`+${UPDATE_POINTS} points for updating!`);
+    }
+    if (inApp) {
+      device[a.id] = { state: "downloading", number: 0 };
+      toApp("install", { id: a.id, v: a.versionCode, url });
+      return;
+    }
+    // Files hosted on this website can be downloaded here with a real progress bar.
+    // Other hosts (Drive, GitHub Releases) do not allow it, so they get a normal link.
+    let file = { url };
+    if (new URL(url).origin === location.origin) {
+      try { file = await download(url); }
+      catch (e) { console.warn(e); toast("Could not download here. Use the Download button."); }
+    }
+    if (user) {
+      if (fileLink?.saved) URL.revokeObjectURL(fileLink.url);
+      fileLink = { ...file, id: a.id, versionCode: a.versionCode };
+    }
+  } finally { busy = null; progress = null; renderDetail(); }
+}
+
+const mb = bytes => (bytes / 1048576).toFixed(1);
+const progressText = () => !progress ? "Preparing..." : progress.percent !== null ? `Downloading ${progress.percent}% of ${mb(progress.total)} MB` : `Downloading ${mb(progress.received)} MB`;
+async function download(url) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok || !res.body || (res.headers.get("content-type") || "").includes("text/html")) throw new Error("File not found");
+  const total = Number(res.headers.get("content-length")) || 0, reader = res.body.getReader(), parts = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); received += value.length;
+    // content-length can be the compressed size, so never show more than 100%
+    progress = { received, total, percent: total && received <= total ? Math.round(received / total * 100) : null };
+    if ($("dlText")) { $("dlText").textContent = progressText(); $("dlBar").style.width = `${progress.percent || 0}%`; }
+  }
+  const name = decodeURIComponent(new URL(url).pathname.split("/").pop()) || "app.apk";
+  const local = URL.createObjectURL(new Blob(parts, { type: "application/vnd.android.package-archive" }));
+  Object.assign(document.createElement("a"), { href: local, download: name }).click();
+  return { url: local, name, saved: true };
+}
+
+/* ---------- pages and actions ---------- */
+function showPage(p) {
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== p));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function renderAll() { renderHome(); renderMine(); renderUpload(); renderRewards(); renderProfile(); renderDetail(); }
+
+actions({
+  page: d => showPage(d.p),
+  cat: d => { category = d.c; firstPaint = true; renderHome(); },
+  open: d => openDetail(d.id),
+  close: closeDetail,
+  star: d => { myStars = +d.n; renderRate(); },
+  install,
+  share: async d => {
+    const text = shareText(apps.find(a => a.id === d.id));
+    // The Android app has no share sheet, so copy the message there
+    if (navigator.share && !inApp) {
+      try { await navigator.share({ title: "Nexora App Store", text }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast("Link copied. Paste it anywhere to share."); }
+    catch { prompt("Copy this link", text); }
+  },
+  openApp: () => toApp("open", { id: openId }),
+  google: async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); await signInWithPopup(auth, p); },
+  logout: () => signOut(auth),
+  forgot: async () => { const m = $("eMail").value.trim(); if (!m) return toast("Type your email first."); await sendPasswordResetEmail(auth, m); toast("Password reset link sent."); },
+  resend: async () => { await sendEmailVerification(user); toast("Verification email sent."); },
+  checkVerify: async () => { await user.reload(); await user.getIdToken(true); if (!auth.currentUser.emailVerified) return toast("Not verified yet. Open the link in your email."); await begin(auth.currentUser); toast("Email verified!"); },
+  copy: async () => { await navigator.clipboard.writeText(inviteLink()); toast("Invite link copied."); }
+});
+
+$("search").addEventListener("input", () => { showPage("home"); renderHome(); });
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) closeDetail(); });
+$("googleBox").classList.toggle("hidden", inApp); $("appHint").classList.toggle("hidden", !inApp);
+$("fType").innerHTML = CATEGORIES.map(c => `<option>${c}</option>`).join("");
+
+$("emailForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("eMail").value.trim(), pass = $("ePass").value, name = $("eName").value.trim();
+  try {
+    if (e.submitter?.value === "new") {
+      if (!name) return toast("Type your name to create an account.");
+      const { user: u } = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(u, { displayName: name });
+      await sendEmailVerification(u);
+      await begin(u); toast("Account created. Check your email to verify.");
+    } else await signInWithEmailAndPassword(auth, email, pass);
+    $("ePass").value = "";
+  } catch (err) { console.error(err); toast(friendly(err)); }
+});
+
+$("reviewForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (needLogin()) return;
+  if (!myStars) return toast("Tap the stars to give a rating.");
+  try {
+    await setDoc(doc(db, "reviews", `${openId}_${user.uid}`), { uid: user.uid, appId: openId, stars: myStars, text: $("rText").value.trim(), name: (user.displayName || "Nexora User").slice(0, 80), photoURL: user.photoURL || "", updatedAt: serverTimestamp() });
+    toast("Thank you for your review!");
+  } catch (err) { console.error(err); toast(friendly(err)); }
+});
+
+$("applyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (needLogin()) return;
+  const raw = $("fUrl").value.trim(), url = webUrl(raw);
+  if (raw && !url) return toast("Link must start with https://");
+  if (![$("fName"), $("fApp"), $("fDesc")].every(x => x.value.trim())) return toast("Fill all required fields.");
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const code = [...crypto.getRandomValues(new Uint8Array(6))].map(n => chars[n % chars.length]).join("");
+  const ticket = `NX-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${code}`;
+  $("applyBtn").disabled = true;
+  try {
+    await setDoc(doc(db, "applications", ticket), { ticket, uid: user.uid, email: user.email, name: $("fName").value.trim(), mobile: $("fMobile").value.trim(), appName: $("fApp").value.trim(), appType: $("fType").value, apkUrl: url, description: $("fDesc").value.trim(), status: "pending", adminNote: "", history: [{ status: "pending", at: Timestamp.now() }], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    e.target.reset(); toast(`Application sent. Your ID: ${ticket}`);
+  } catch (err) { console.error(err); toast(friendly(err)); }
+  finally { $("applyBtn").disabled = false; }
+});
+
+/* ---------- sign-in state ---------- */
+const listen = (ref, fn) => onSnapshot(ref, s => { fn(s); renderAll(); }, e => { console.error(e); toast(friendly(e)); });
+
+async function claimInvite(u) {
+  let ref; try { ref = localStorage.getItem("nxRef"); } catch {}
+  if (!ref || ref === u.uid) return;
+  try {
+    if ((await getDoc(doc(db, "referrals", u.uid))).exists()) return;
+    const b = writeBatch(db);
+    b.set(doc(db, "referrals", u.uid), { uid: u.uid, referrer: ref, at: serverTimestamp() });
+    b.update(doc(db, "wallets", ref), { points: increment(INVITE_POINTS), lastType: "invite", lastRef: u.uid, updatedAt: serverTimestamp() });
+    await b.commit();
+  } catch (e) { console.warn("Invite not applied", e); }
+  try { localStorage.removeItem("nxRef"); } catch {}
+}
+
+let queue = Promise.resolve();
+const begin = u => queue = queue.then(() => start(u));
+async function start(u) {
+  subs.forEach(stop => stop()); subs = [];
+  user = u; installs = {}; unlocks = new Set(); applications = []; points = 0; fileLink = null;
+  renderAll();
+  if (!u) return;
+  try {
+    const me = doc(db, "users", u.uid), wallet = doc(db, "wallets", u.uid);
+    const profile = { uid: u.uid, name: (u.displayName || "").slice(0, 80), email: u.email || "", photoURL: u.photoURL || "", provider: u.providerData?.[0]?.providerId || "", lastLogin: serverTimestamp() };
+    const old = await getDoc(me);
+    await setDoc(me, { ...profile, createdAt: old.exists() ? old.data().createdAt || serverTimestamp() : serverTimestamp() });
+    if (!(await getDoc(wallet)).exists()) await setDoc(wallet, { points: 0, lastType: "new", lastRef: "", updatedAt: serverTimestamp() });
+    if (user !== u || !u.emailVerified) return;
+    await claimInvite(u);
+    if (user !== u) return;
+    subs.forEach(stop => stop());
+    const own = name => query(collection(db, name), where("uid", "==", u.uid));
+    subs = [
+      listen(wallet, s => points = s.data()?.points || 0),
+      listen(own("installs"), s => installs = Object.fromEntries(s.docs.map(d => [d.data().appId, d.data()]))),
+      listen(own("unlocks"), s => unlocks = new Set(s.docs.map(d => d.data().appId))),
+      listen(own("applications"), s => applications = s.docs.map(d => d.data()))
+    ];
+  } catch (e) { console.error(e); toast(friendly(e)); }
+}
+
+onAuthStateChanged(auth, begin);
+let shared = new URLSearchParams(location.search).get("app");
+listen(query(collection(db, "apps"), where("visible", "==", true), limit(200)), s => {
+  apps = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => millis(b.updatedAt) - millis(a.updatedAt));
+  if (shared && apps.some(a => a.id === shared)) { const id = shared; shared = null; setTimeout(() => openDetail(id).catch(console.warn)); }
+});
+listen(query(collection(db, "reviews"), limit(1000)), s => reviews = s.docs.map(d => d.data()));
+</script>
+</body>
+</html>
